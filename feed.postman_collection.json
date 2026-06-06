@@ -1,0 +1,380 @@
+{
+  "info": {
+    "_postman_id": "go-feed-api-collection",
+    "name": "Go Feed API",
+    "description": "Complete API collection for the Go Feed project. Start by requesting an OTP, then verify it to get a JWT token stored automatically in {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/health",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "1. Request OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('OTP created', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.message).to.eql('OTP created successfully');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/auth/request-otp",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "auth", "request-otp"]
+            },
+            "description": "Generates a 6-digit OTP and sends it via email (check Mailtrap inbox)."
+          }
+        },
+        {
+          "name": "2. Verify OTP & Get Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Token received and saved', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('token', json.token);",
+                  "    console.log('token saved to {{token}}');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"code\": \"{{otp_code}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/auth/verify-otp",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "auth", "verify-otp"]
+            },
+            "description": "Verify OTP. JWT token is auto-saved to {{token}} on success."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get User by Username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('User returned and user_id saved', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.user).to.be.an('object');",
+                  "    pm.environment.set('user_id', json.user.id);",
+                  "    console.log('user_id saved:', json.user.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/users/users/{{username}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "users", "users", "{{username}}"]
+            },
+            "description": "GET /v1/users/users/:username — note the double 'users' because userHandler registers its own nested /users group."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Posts",
+      "item": [
+        {
+          "name": "Create Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Post created and post_id saved', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.post).to.be.an('object');",
+                  "    pm.environment.set('post_id', json.post.id);",
+                  "    console.log('post_id saved:', json.post.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"My First Post\",\n  \"content\": \"This is the body of my post.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/posts/",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "posts", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Post by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Post returned', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.post).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "posts", "{{post_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Posts by User ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Posts array returned', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.posts).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/posts/user/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "posts", "user", "{{user_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Post updated', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.post).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Title\",\n  \"content\": \"Updated content body.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "posts", "{{post_id}}"]
+            },
+            "description": "Only the post owner can update. Returns 403 if user_id doesn't match."
+          }
+        },
+        {
+          "name": "Delete Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Deleted message', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.message).to.eql('Post deleted successfully');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "posts", "{{post_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comments",
+      "item": [
+        {
+          "name": "Create Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Comment created', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.comment).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Great post! Really enjoyed reading this.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/comments/posts/{{post_id}}/comments/",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "comments", "posts", "{{post_id}}", "comments", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Comments by Post ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Comments array returned', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.comments).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/comments/posts/{{post_id}}/comments/",
+              "host": ["{{base_url}}"],
+              "path": ["v1", "comments", "posts", "{{post_id}}", "comments", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
